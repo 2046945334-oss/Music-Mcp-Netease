@@ -96,6 +96,43 @@ def _load_or_create_secret() -> str:
 
 # ── Request handler ──────────────────────────────────────────────────────────
 
+_hall_lock = threading.Lock()
+
+def hall_fft(path):
+    import subprocess
+    import numpy as np
+    raw = subprocess.run(['ffmpeg','-v','error','-nostdin','-threads','1','-i',str(path),'-t','900','-ac','1','-ar','16000','-f','s16le','-'],stdout=subprocess.PIPE,timeout=30,check=True).stdout
+    samples = np.frombuffer(raw, dtype='<i2')
+    frames = []
+    for start in range(0,len(samples)-799,800*160):
+        part = samples[start:start+800*160]
+        x = part[:len(part)//800*800].reshape(-1,800)
+        power = np.abs(np.fft.rfft(x*np.hanning(800))) / 6553600
+        bands = np.maximum.reduceat(power,[1,3,5,8,12,19,30,46,72,110,170,260],axis=1)
+        frames.extend(np.clip((20*np.log10(bands+1e-6)+65)*4,0,255).astype('uint8').tolist())
+    return frames
+
+def hall_data(handler):
+    sid = parse_qs(urlparse(handler.path).query).get('id',[''])[0]
+    if not re.fullmatch('[0-9]{1,22}',sid):
+        return {'ok':False}
+    src = handler.state.data_dir / 'music_cache' / (sid+'.mp3')
+    result = src.with_suffix('.bands.json')
+    if not src.exists() or not _hall_lock.acquire(False):
+        return {'pending':True}
+    try:
+        if result.exists() and result.stat().st_mtime >= src.stat().st_mtime:
+            frames = json.loads(result.read_text())
+        else:
+            frames = hall_fft(src)
+            if frames:
+                result.write_text(json.dumps(frames,separators=(',',':')))
+    except Exception:
+        frames = []
+    finally:
+        _hall_lock.release()
+    return {'frames':frames,'pending':not frames}
+
 class MusicHandler(BaseHTTPRequestHandler):
     state: "ServerState"
 
@@ -471,6 +508,10 @@ class MusicHandler(BaseHTTPRequestHandler):
             self._handle_music_now_get()
         elif path == "/music/together-minutes":
             self._handle_together_minutes_get()
+        elif path == "/music/hall-picks":
+            self._send_json(200, {"ok":True,"songs":self._hall_picks()})
+        elif path == "/music/hall-bands":
+            self._send_json(200, hall_data(self))
         elif path == "/music/analyze/status":
             self._handle_analyze_status()
         else:
@@ -1895,6 +1936,18 @@ class MusicHandler(BaseHTTPRequestHandler):
         else:
             self._send_json(200, {"ok": True, "pending": 0, "songs": []})
 
+    def _hall_picks(self, song=None):
+        path = self.state.data_dir / 'hall_picks.json'
+        try:
+            items = json.loads(path.read_text()) if path.exists() else []
+            if song and song.get('suggestedBy') == '池屿' and song.get('songId'):
+                pick = {k:song.get(k) for k in ('songId','name','artist','cover','album')}
+                items = [pick] + [s for s in items if str(s['songId'])!=str(song['songId'])][:199]
+                path.write_text(json.dumps(items,ensure_ascii=False))
+            return items
+        except (OSError, ValueError, KeyError):
+            return []
+
     def _handle_music_remote_post(self, body: dict):
         """Accept either a song object or a control command.
         Song: {"song": {...}} or {"song_id": "123"}
@@ -1930,6 +1983,8 @@ class MusicHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "missing song or action"})
             return
         queue.append(song)
+        if isinstance(song, dict):
+            self._hall_picks(song)
         f.write_text(json.dumps(queue[-20:], ensure_ascii=False))
         self._send_json(200, {"ok": True, "queued": len(queue)})
 
