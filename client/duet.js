@@ -14,7 +14,26 @@ const DC=(()=>{
  const btn=(n,text,fn)=>{let b=document.createElement('button');b.textContent=text;b.onclick=fn;n.append(b);return b}
  const el=(n,tag,cls='',text='')=>{let x=document.createElement(tag);x.className=cls;x.textContent=text;n.append(x);return x}
  function sheet(title){const n=el(document.body,'dialog','dc-sheet'),h=el(n,'header','dc-actions');el(h,'strong','',title);btn(h,'关闭',()=>n.close());n.onclose=()=>n.remove();n.showModal();return n}
- function rows(n,a,source){if(!a.length)el(n,'small','','暂无歌曲');a.forEach((s,i)=>{let r=el(n,'div','dc-row');r.innerHTML=coverBox(s.cover,'dc-art');let m=el(r,'div');el(m,'strong','',s.name);el(m,'small','',s.artist);r.onclick=()=>{n.closest('dialog')?.close();playSong(meta(s),a.slice(i+1).concat(a.slice(0,i)).map(meta),source);openLyrics()}})}
+
+ // A release carried over from the launcher must not activate a song.
+ function guardTap(node){
+   let press=null;
+   const reset=()=>{press=null};
+   node.addEventListener('pointerdown',e=>{
+     press=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+   },true);
+   node.addEventListener('pointercancel',reset,true);
+   node.addEventListener('pointerup',e=>{
+     if(!press||press.id!==e.pointerId||Math.hypot(e.clientX-press.x,e.clientY-press.y)>14)return reset();
+     press.end=performance.now();
+   },true);
+   node.addEventListener('click',e=>{
+     const tap=press;reset();
+     if(!window.PointerEvent||e.detail===0||e.target.closest('button,input,a'))return;
+     if(!tap?.end||performance.now()-tap.end>750){e.preventDefault();e.stopImmediatePropagation()}
+   },true);
+ }
+ function rows(n,a,source){if(!a.length)el(n,'small','','暂无歌曲');a.forEach((s,i)=>{let r=el(n,'div','dc-row');guardTap(r);r.innerHTML=coverBox(s.cover,'dc-art');let m=el(r,'div');el(m,'strong','',s.name);el(m,'small','',s.artist);r.onclick=()=>{n.closest('dialog')?.close();playSong(meta(s),a.slice(i+1).concat(a.slice(0,i)).map(meta),source);openLyrics()}})}
  function posts(n,s){n.replaceChildren();let items=d.posts.filter(x=>!s||x.songId===String(s.songId));if(!items.length)el(n,'small','','还没有留言');for(const x of items){let r=el(n,'div','dc-post');btn(r,nick(x.who)+' · '+x.name,()=>{if(!s)thread(x)});el(r,'small','',new Date(x.at).toLocaleString());let ref=d.posts.find(y=>y.id===x.reply);if(ref)el(r,'blockquote','',nick(ref.who)+'：'+ref.text);el(r,'p','',x.text);let h=el(r,'div','dc-actions');btn(h,(x.likes.includes('me')?'已赞 ':'赞 ')+x.likes.length,async()=>{if(await rpc('heart',{target:x.id}))posts(n,s)});btn(h,'回复',()=>thread(x,x.id,()=>posts(n,s)))}}
  async function thread(s,target,after){const n=sheet((target?'回复 · ':'私人评论 · ')+s.name),f=el(n,'form','dc-actions'),i=el(f,'input');i.placeholder='写下想说的话';i.maxLength=800;const send=btn(f,'发送',()=>{}),box=el(n,'div');f.onsubmit=async e=>{e.preventDefault();if(!i.value.trim()||send.disabled)return;send.disabled=true;if(await rpc('post',{...meta(s),text:i.value,target})){i.value='';if(target){n.close();after()}else posts(box,s)}send.disabled=false};await rpc();posts(box,s)}
  function pick(done){let i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{try{const b=await createImageBitmap(i.files[0]),c=document.createElement('canvas'),k=Math.min(1,720/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();let u=c.toDataURL('image/jpeg',.68);if(u.length>150000)return showToast('请选择小一点的图片');done(u)}catch{showToast('图片读取失败')}};i.click()}
@@ -41,6 +60,7 @@ const DC=(()=>{
  },true);
  stage.onclick=()=>{words=true;change()};pair.onclick=()=>{words=!words;change()};q('.ly-song-info',head).onclick=pair.onclick;lv.classList.toggle('words',words);let mode=btn(deck,'',()=>{q('#np-mode-btn')?.click();mode.innerHTML=MODE_ICONS[playMode]});mode.innerHTML=MODE_ICONS[playMode];mode.classList.add('dc-heart-mode');deck.prepend(mode);syncIcon();btn(deck,'队列',openQueue);let y;lv.ontouchstart=e=>y=e.target.closest('.dc-stage,.ly-header,.dc-pair')?e.touches[0].clientY:null;lv.ontouchend=e=>{if(y!=null&&e.changedTouches[0].clientY-y>80)closeLyrics()}}
  function start(){
+ const mini=q('#np-bar');if(mini)guardTap(mini);
  window.addEventListener('message',e=>{
    if(parent===window||e.source!==parent||e.origin!==PARENT_ORIGIN||e.data?.type!=='music:edges')return
    for(const side of ['top','bottom'])document.documentElement.style.setProperty('--dc-'+side,Math.min(140,Math.max(0,Number(e.data[side])||0))+'px')
