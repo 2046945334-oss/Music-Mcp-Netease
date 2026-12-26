@@ -31,4 +31,28 @@
 #lyrics-view .ly-seek{grid-area:1/1/2/6;width:100%}#lyrics-view .ly-time-combo{grid-area:2/1/3/6;display:flex;justify-content:space-between;width:100%;color:#fffa;margin:0}#lyrics-view .ly-time-combo i,#lyrics-view .ly-seek-thumb svg{display:none}#lyrics-view .ly-seek-fill{background:white}#lyrics-view .ly-seek-thumb{background:white;border-radius:100%;width:9px;height:9px}#lyrics-view .ly-deck button{color:white;box-shadow:none;background:none}#lyrics-view .ly-deck button svg{width:24px;height:24px}#lyrics-view #ly-play{border:1.5px solid white;border-radius:50%;width:52px;height:52px}
 @media(prefers-reduced-motion:reduce){.dc-disc.record,#np-bar .np-cover{animation:none}}
 
-#app .cloud .pls-tab,#tab-body>.pls-tab,#tab-body .discover-tab{background:#fffffff0;color:#25394b;border-radius:20px;margin:10px;padding:14px}#lyrics-view .ly-song-info{min-width:0;text-align:center}#lyrics-view .ly-deck{height:auto;min-height:104px}#lyrics-view .ly-header .ly-close{color:white}#app .dc-disc .coverbx img{width:100%;height:100%;object-fit:cover}#app .dc-disc .coverbx{overflow:hidden}#app .nav-item{min-width:0;flex:1}#lyrics-view .dc-stage{height:auto;padding:0}#app .dc-row .dc-art{overflow:hidden}#app .dc-art img{width:100%;height:100%;object-fit:cover}
+#lyrics-view .ly-song-info{min-width:0;text-align:center}#lyrics-view .ly-deck{height:auto;min-height:104px}#lyrics-view .ly-header .ly-close{color:white}#app .dc-disc .coverbx img{width:100%;height:100%;object-fit:cover}#app .dc-disc .coverbx{overflow:hidden}#app .nav-item{min-width:0;flex:1}#lyrics-view .dc-stage{height:auto;padding:0}#app .dc-row .dc-art{overflow:hidden}#app .dc-art img{width:100%;height:100%;object-fit:cover}
+
+/* Full bleed surfaces; keep the controls inside Android insets. */
+:root{--duet-top:max(var(--dc-top,0px),env(safe-area-inset-top,0px));--duet-bottom:max(var(--dc-bottom,0px),env(safe-area-inset-bottom,0px))}
+body #app{box-sizing:border-box;height:100dvh;padding-top:var(--duet-top);padding-bottom:var(--duet-bottom);--safe-bottom:0px;--ink:#fff;--ink-soft:#e0ebf5;--muted:#ceddea;--faint:#ccdae8;--rose:#d2ebff;--rose-deep:#fff;--accent:#f4faff;--accent-soft:#c0dfff;--btn:#32658d;--accent-tint:#c1e3ff24;--milk:#ffffff10;--milk-strong:#ffffff1b;--line:#ffffff29;--hairline:#ffffff24;--shadow-soft:none;--shadow-sm:none;--bg:#20374f;background-color:#20374f;background-image:linear-gradient(#0b233b80,#0a1b32bb),var(--pond,url('/pond.svg'))}
+#app #lyrics-view:not(.hidden),#app .memory-view,#app .mv-view{max-width:none;box-sizing:border-box;padding-top:calc(10px + var(--duet-top));padding-bottom:calc(12px + var(--duet-bottom))}
+#app .memory-view{background:linear-gradient(#102642c9,#0d253eee),var(--pond,url('/pond.svg')) center/cover;color:white}
+.dc-sheet{padding-bottom:calc(17px + var(--duet-bottom))}
+#app .dc-pair{display:grid;grid-template-columns:40px 35px;grid-template-rows:40px 1fr;justify-content:center;height:86px;align-content:start}
+#app .dc-pair .dc-face{position:relative;z-index:1;box-sizing:border-box}
+#app .dc-pair svg{width:100px;height:64px;left:50%;transform:translateX(-50%);top:0;opacity:.88}
+#app .dc-pair .dc-clock{grid-column:1/3;white-space:nowrap;justify-self:center;margin-top:24px}
+#app #bottom-nav .nav-item{flex:1 1 0;flex-direction:column;white-space:nowrap;gap:2px;padding:3px 0;min-width:0;line-height:1.25;font-size:11px;letter-spacing:0}
+#app #bottom-nav{height:auto;min-height:50px;box-sizing:border-box;padding:4px 8px}
+#app #bottom-nav .nav-item svg{width:19px;height:19px}
+#app :is(.pls-tab,.discover-tab,.section,.recent-list,.pls-list,.song-list,.recent-row,.pls-row,.song-row,.his-row,.cm-item,.qv-row){background:transparent!important;box-shadow:none;color:white;border-color:var(--hairline)}
+#app .cloud .pls-tab,#app .cloud .section{margin:0;padding:12px 0}
+#app .his-row{align-items:flex-start;padding:15px 0;border-bottom:1px solid var(--hairline)}
+#app :is(.his-line,.his-feel,.section-hd,.recent-row-artist,.pls-row-count,.song-artist,.qv-info small){color:#dfebf5;letter-spacing:normal}
+#app :is(.recent-row-name,.song-name,.pls-row-name,.pls-title,.discover-title,.qv-info b){color:white;letter-spacing:normal;font-size:15px}
+#app :is(.search-bar,.ne-acct,.ne-btn,.pls-add,.pl-hero,.mv-close,.qv-btn,.mem-card,.memory-view input,.memory-view textarea,.pls-create-input){color:white;background:#ffffff18!important;box-shadow:none;border-color:#ffffff30}
+#app .search-input{min-width:0;color:white;background:transparent}#app .search-input::placeholder{color:#fff9}
+#app .search-go{background:#ffffff25;color:white;padding:7px 14px;white-space:nowrap}
+#app .np-progress{background:#bddfff}#app .liked{color:#ff6278}#app .memory-view button:not(.liked){color:white;background-color:#ffffff18;box-shadow:none}
+#app .memory-view .ne-qr{background:white}
