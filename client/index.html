@@ -1197,7 +1197,7 @@ button:active,
   .pls-row:hover .pls-row-del, .song-row:hover .song-rm { opacity: 0.75; }
 }
 </style>
-<link rel="stylesheet" href="/duet.css?v=8"></head>
+<link rel="stylesheet" href="/duet.css?v=10"></head>
 <body>
 <div id="app"></div>
 <div id="toast" class="toast"></div>
@@ -2919,7 +2919,8 @@ const MODE_ICONS = {
   shuffle: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20L21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg>',
 };
 
-function playSong(s, rest) {
+function playSong(s, rest, source) {
+  queueSource=source||({discover:'搜索',river:'首页推荐',his:'音乐动态',mine:'音乐主页',playlists:playlistDetail?.name||'歌单'})[currentTab]||'一起听';
   if (!s) return;
   if (state.song) state.history.push(state.song);
   loadAndPlay(s);
@@ -3652,51 +3653,60 @@ onSongChange(() => {
 
 // ── Up-next queue panel: manual/remote inserts, visible and editable ──
 //    state.queue 原来是个看不见的口袋,现在播放条挂「▤ N」小牌,点开能看能删能插队 ──
-function openQueue() {
-  const qv = document.getElementById('queue-view');
-  if (!qv) return;
-  qv.classList.remove('hidden');
-  renderQueue();
+let queueSource='一起听', queuePast=false, queueEdit=false;
+function openQueue(){
+ const v=document.getElementById('queue-view');
+ queuePast=queueEdit=false; v.classList.remove('hidden');v.innerHTML='';renderQueue();
 }
-function closeQueue() {
-  const qv = document.getElementById('queue-view');
-  if (qv) qv.classList.add('hidden');
-}
-function renderQueue() {
-  const qv = document.getElementById('queue-view');
-  if (!qv || qv.classList.contains('hidden')) return;
-  const pending=upcoming();
-  const now=state.song;
-  const take=i=>{
-    if(!pending[i]||upcoming()[i]!==pending[i])return;
-    prefetchedNext=null;
-    return i<state.queue.length?state.queue.splice(i,1)[0]:state.ctx.splice(i-state.queue.length,1)[0];
-  };
-  const current=now?`<div class="qv-item" aria-current="true">${coverBox(now.cover,'qv-cover')}<div class="qv-info"><b>${esc(now.name||'')}</b><small>${esc(now.artist||'')}</small></div><strong style="color:#ff9faf;font-size:12px">正在播放</strong></div>`:'';
-  const rows = current+pending.map((s, i) => `
-    <div class="qv-item" data-i="${i}">
-      ${coverBox(s.cover, 'qv-cover')}
-      <div class="qv-info"><b>${esc(s.name || '')}</b><small>${esc(s.artist || '')}</small></div>
-      <button class="qv-now" data-now="${i}">先播这首</button>
-      <button class="qv-del" data-del="${i}" aria-label="移除">✕</button>
-    </div>`).join('');
-  qv.innerHTML = `
-    <div class="sm-header">
-      <button class="sm-close" id="qv-close">&times;</button>
-      <span class="sm-header-title">播放队列 · ${pending.length+(now?1:0)} 首</span>
-    </div>
-        <div class="sm-body">${rows || '<div class="sm-empty">队列空空</div>'}</div>`;
-  document.getElementById('qv-close').addEventListener('click', closeQueue);
-  qv.querySelectorAll('[data-now]').forEach(btn => btn.addEventListener('click', () => {
-    const i = Number(btn.dataset.now);
-    const song = take(i);
-    if (song) {if(state.song)state.history.push(state.song);loadAndPlay(song)}
-    renderQueue(); renderNpBar();
-  }));
-  qv.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
-    take(Number(btn.dataset.del));
-    renderQueue(); renderNpBar();
-  }));
+function closeQueue(){document.getElementById('queue-view').classList.add('hidden')}
+function renderQueue(){
+ const v=document.getElementById('queue-view');if(!v||v.classList.contains('hidden'))return;
+ const now=state.song, pending=upcoming(), count=pending.length+Number(!!now), past=queuePast;
+ const list=past?state.history.slice().reverse():pending;
+ const scroll=v.querySelector('.qd-list')?.scrollTop||0;
+ const icon=path=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+ function row(s,i){
+  const current=i===-1;
+  return `<div class="qd-row qv-item" data-index="${i}" ${current?'aria-current="true"':''}>
+  <button class="qd-song" data-now="${i}" ${current?'disabled':''}>${current?icon('M4 6v12M9 10v8M14 4v14M19 13v5'):''}<span>${esc(s.name||'未知歌曲')}</span><small>· ${esc(s.artist||'')}</small></button>
+  ${past||current?'':queueEdit?`<input type="checkbox" aria-label="选择" value="${i}">`:`<button data-del="${i}" aria-label="移除">${icon('M6 6l12 12M6 18L18 6')}</button><button class="qd-grip" aria-label="拖动排序">${icon('M5 7h14M5 12h14M5 17h14')}</button>`}</div>`;
+ }
+ v.innerHTML=`<section class="qd-panel" role="dialog" aria-label="播放队列">
+ <button id="qv-close" aria-label="收起队列"><i></i></button>
+ <header><button id="qd-live" aria-pressed="${!past}">当前播放<sup>${count}</sup></button><button id="qd-past" aria-pressed="${past}">历史播放</button>
+ ${past?'':`<button id="qd-edit" aria-label="批量选择">${queueEdit?'完成':icon('M3 5h17M3 12h17M3 19h7m4-1 3 3 5-7')}</button><button id="qd-clear" aria-label="清理待播">${icon('M3 6h18M9 2h6M6 6v15h12V6M12 10v7')}</button>`}</header>
+ <div class="qd-from">${past?'本次播放历史':'来自：'+esc(queueSource)}</div>
+ <div class="qd-list">${(!past&&now?row(now,-1):'')+list.map(row).join('')||'<p>暂无歌曲</p>'}</div>
+ <footer><button id="qd-mode">${MODE_ICONS[playMode]}${{order:'顺序播放',one:'单曲循环',shuffle:'随机播放'}[playMode]}</button><button id="qd-locate">${icon('M4 12h16M12 4v16M5 5h14v14H5Z')}定位当前</button><button id="qd-roam">${icon('M12 12C6 2 2 8 2 12s4 10 10 0 10-4 10 0-4 10-10 0')}续播${state.roam?'已开':'已关'}</button></footer></section>`;
+ const q=s=>v.querySelector(s), box=q('.qd-list');box.scrollTop=scroll;
+ v.onclick=e=>{if(e.target===v)closeQueue()};
+ const handle=q('#qv-close');handle.onclick=closeQueue;
+ handle.onpointerdown=e=>{handle.setPointerCapture(e.pointerId);const y=e.clientY;handle.onpointerup=u=>{if(u.clientY-y>34)closeQueue()}};
+ function tab(p){queuePast=p;queueEdit=false;box.scrollTop=0;renderQueue()}
+ q('#qd-live').onclick=q('#qd-locate').onclick=()=>tab(false);q('#qd-past').onclick=()=>tab(true);
+ q('#qd-mode').onclick=()=>{setPlayMode(({order:'one',one:'shuffle',shuffle:'order'})[playMode]);renderQueue()};
+ q('#qd-roam').onclick=()=>{state.roam=!state.roam;renderQueue()};
+ const valid=()=>state.song===now&&pending.length===state.queue.length+state.ctx.length&&pending.every((s,i)=>s===(i<state.queue.length?state.queue[i]:state.ctx[i-state.queue.length]));
+ function take(i){return i<state.queue.length?state.queue.splice(i,1)[0]:state.ctx.splice(i-state.queue.length,1)[0]}
+ function refresh(){prefetchedNext=null;renderNpBar();renderQueue()}
+ if(!past){q('#qd-edit').onclick=()=>{queueEdit=!queueEdit;renderQueue()};q('#qd-clear').onclick=()=>{
+  const ids=queueEdit?[...box.querySelectorAll('input:checked')].map(n=>+n.value):pending.map((_,i)=>i);
+  if(!ids.length)return showToast(queueEdit?'请先选歌':'没有待播歌曲');
+  if(confirm('移除 '+ids.length+' 首待播歌曲？当前歌曲继续播放。')&&valid()){ids.reverse().forEach(take);queueEdit=false;refresh()}
+ }}
+ box.onclick=e=>{const btn=e.target.closest('button');if(!btn||btn.disabled||!valid())return;
+  if(btn.hasAttribute('data-del')){take(+btn.dataset.del);refresh();return}
+  if(!btn.hasAttribute('data-now'))return;
+  if(queueEdit){btn.parentNode.querySelector('input').click();return}
+  const i=+btn.dataset.now,s=past?list[i]:take(i);if(!s)return;
+  if(now)state.history.push(now);prefetchedNext=null;loadAndPlay(s);tab(false);renderNpBar();
+ };
+ box.onpointerdown=e=>{const grip=e.target.closest('.qd-grip');if(!grip)return;
+  const src=grip.parentElement,i=+src.dataset.index;grip.setPointerCapture(e.pointerId);src.classList.add('moving');let dest=src;
+  grip.onpointermove=m=>{const r=box.getBoundingClientRect();if(m.clientY<r.top+25)box.scrollTop-=10;if(m.clientY>r.bottom-25)box.scrollTop+=10;
+   const t=document.elementFromPoint(r.left+35,m.clientY)?.closest('.qd-row');if(t&&box.contains(t)&&+t.dataset.index>=0){dest.classList.remove('target');dest=t;dest.classList.add('target')}};
+  grip.onpointercancel=()=>renderQueue();grip.onpointerup=()=>{const j=+dest.dataset.index;if(i!==j&&valid()){const n=state.queue.length;pending.splice(j,0,...pending.splice(i,1));state.queue=pending.slice(0,n);state.ctx=pending.slice(n);refresh()}else renderQueue()};
+ };
 }
 
 // ── Add current song to a chosen playlist ──
@@ -3896,7 +3906,7 @@ window.addEventListener('message', (e) => {
 
 setupMediaSession();
 loadLikedIds();   // load the liked-song ledger at boot (local + NetEase account merged)
-</script><script src="/duet.js?v=9"></script><script>
+</script><script src="/duet.js?v=10"></script><script>
 init(); DC.start();
 </script>
 
