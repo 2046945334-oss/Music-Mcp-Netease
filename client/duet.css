@@ -56,3 +56,18 @@ body #app{box-sizing:border-box;height:100dvh;padding-top:var(--duet-top);paddin
 #app .search-go{background:#ffffff25;color:white;padding:7px 14px;white-space:nowrap}
 #app .np-progress{background:#bddfff}#app .liked{color:#ff6278}#app .memory-view button:not(.liked){color:white;background-color:#ffffff18;box-shadow:none}
 #app .memory-view .ne-qr{background:white}
+
+#app #queue-view:not(.hidden){position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:0;background:rgb(0 0 0/.54);z-index:999;max-width:none;color:#eee;overflow:hidden}
+#queue-view .qd-panel{display:flex;flex-direction:column;height:min(74dvh,calc(100dvh - var(--duet-top) - 12px));background:#1d1d20;border-radius:23px 23px 0 0;overflow:hidden;animation:qd-up .22s ease-out}
+@keyframes qd-up{from{transform:translateY(100%)}}
+#app #queue-view button{display:flex;align-items:center;justify-content:center;color:inherit;background:transparent;box-shadow:none;border:0;padding:0;min-height:42px;min-width:38px;font:inherit}
+#app #queue-view #qv-close{min-height:21px;touch-action:none}#qv-close i{background:#414145;width:34px;height:4px;border-radius:6px}
+.qd-panel header,.qd-panel footer{display:flex;align-items:center;padding:0 10px;gap:4px}
+#app #queue-view header button{color:#939397;font-weight:650;font-size:16px}#app #queue-view header button[aria-pressed=true]{color:white}
+#qd-live{margin:0 16px 0 6px}#qd-live sup{font-size:10px;align-self:flex-start;margin-top:8px;margin-left:1px}#qd-edit{margin-left:auto}
+.qd-from{padding:7px 16px 10px;font-size:12px;color:#99999e;border-bottom:4px solid #29292c}
+.qd-list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:9px 10px 8px 16px}.qd-list p{text-align:center;color:#aaa}
+#app #queue-view .qd-row{display:flex;align-items:center;min-height:47px;gap:0;border:0;padding:0;background:none;color:#79797e}
+#app #queue-view .qd-song{flex:1;justify-content:flex-start;gap:6px;min-width:0;color:#eee;font-size:16px;opacity:1}#app #queue-view [aria-current] .qd-song{color:#80e6fa}
+.qd-song span,.qd-song small,.qd-from{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qd-song small{color:#99999f;font-size:12px;max-width:45%;flex-shrink:2}.qd-song svg{flex:none}.qd-grip{touch-action:none}.qd-row.moving{opacity:.55}.qd-row.target{box-shadow:inset 0 -2px #80e6fa}.qd-row input{accent-color:#80e6fa;width:18px;height:18px}
+.qd-panel footer{gap:7px;padding:7px 12px calc(14px + var(--duet-bottom))}#app #queue-view footer button{flex:1;background:#2c2c2f;border-radius:10px;font-size:clamp(11px,3.3vw,14px);gap:5px;white-space:nowrap}.qd-panel footer svg{width:18px}
