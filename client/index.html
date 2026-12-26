@@ -1197,7 +1197,7 @@ button:active,
   .pls-row:hover .pls-row-del, .song-row:hover .song-rm { opacity: 0.75; }
 }
 </style>
-</head>
+<link rel="stylesheet" href="/duet.css"></head>
 <body>
 <div id="app"></div>
 <div id="toast" class="toast"></div>
@@ -1897,7 +1897,7 @@ function coverBox(url, cls) {
 // ══════════════════════════════════════════
 
 // 抽屉里没有 Home tab，落地就落在「播放列表」；独立窗照旧从个人主页开始。
-let currentTab = 'playlists';   // Home 页去掉了
+let currentTab = 'river';   // Home 页去掉了
 let lyricsOpen = false;
 let memoryOpen = false;
 let playlistDetail = null; // playlist meta object or null
@@ -1952,20 +1952,20 @@ function renderApp() {
     <div class="np-bar hidden" id="np-bar"></div>
     <nav class="bottom-nav" id="bottom-nav">
       ${homeNavHTML}
-      <button class="nav-item${currentTab === 'playlists' ? ' active' : ''}" data-tab="playlists">
+      <button class="nav-item${currentTab === 'playlists' ? ' active' : ''}" data-tab="river">
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-        <span>Playlists</span>
+        <span>首页</span>
       </button>
       <button class="nav-item${currentTab === 'discover' ? ' active' : ''}" data-tab="discover">
         <svg viewBox="0 0 24 24" width="20" height="20"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <span>Discover</span>
+        <span>搜索</span>
       </button>
       <button class="nav-item${currentTab === 'his' ? ' active' : ''}" data-tab="his">
         <svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg>
-        <span>他在听</span>
+        <span>音乐动态</span>
       </button>
       <span class="nav-ink" id="nav-ink" aria-hidden="true"></span>
-    </nav>
+<button class="nav-item" data-tab="mine"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M3 22a9 9 0 0 1 18 0"/></svg><span>我的</span></button></nav>
     <div class="lyrics-view hidden" id="lyrics-view"></div>
     <div class="memory-view hidden" id="memory-view"></div>
     <div class="memory-view hidden" id="comments-view"></div>
@@ -2048,9 +2048,10 @@ function moveNavInk({ silent = false } = {}) {
 function renderTab() {
   const body = document.getElementById('tab-body');
   if (!body) return;
-  if (currentTab === 'home') renderHome(body);
+  body.replaceChildren();const pane=document.createElement('div');body.append(pane);if(['river','mine','his'].includes(currentTab))return DC.page(pane,currentTab);
+  if (currentTab === 'home') renderHome(pane);
   else if (currentTab === 'playlists') renderPlaylists(body);
-  else if (currentTab === 'discover') renderDiscover(body);
+  else if (currentTab === 'discover') renderDiscover(pane);
   else if (currentTab === 'his') renderHis(body);
 }
 
@@ -3055,7 +3056,7 @@ function lissFrame(now) {
   }
   lissRAF = requestAnimationFrame(lissFrame);
 }
-function lissStart() {
+function lissStart() { return;
   const lv = document.getElementById('lyrics-view'); if (!lv) return;
   let cv = lv.querySelector('.ly-liss');
   if (!cv) { cv = document.createElement('canvas'); cv.className = 'ly-liss'; cv.setAttribute('aria-hidden', 'true'); lv.insertBefore(cv, lv.firstChild); }
@@ -3124,6 +3125,7 @@ function renderLyricsView() {
   if (lyricsOpen) lissStart();   // 9-02：整块重画会把李萨如画布抹掉，重挂
 
   // Bind events
+  DC.player(lv,s);
   document.getElementById('ly-close-btn').addEventListener('click', closeLyrics);
   document.getElementById('ly-play').addEventListener('click', togglePlay);
   document.getElementById('ly-prev').addEventListener('click', playPrev);
@@ -3877,7 +3879,8 @@ window.addEventListener('message', (e) => {
 
 setupMediaSession();
 loadLikedIds();   // load the liked-song ledger at boot (local + NetEase account merged)
-init();
+</script><script src="/duet.js"></script><script>
+init(); DC.start();
 </script>
 
 <!-- ══ Tiny stickers floating up from the play capsule (decorative) ══
