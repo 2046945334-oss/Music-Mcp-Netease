@@ -51,6 +51,32 @@ const DC=(()=>{
  const heartIcon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z"/></svg>';
  const titles={me:'我的心动',him:'他的心动',both:'双人心动'};
  let previous=null,revision=0;
+ const resumeKey='duet.resume.v1';
+ let checkpoint=0;
+ function saveSession(){
+   if(!state.song?.songId||audio.ended||pendingResume)return;
+   try{
+     const compact=s=>({...meta(s),heartPick:!!s.heartPick});
+     const data={time:Date.now(),song:compact(state.song),at:audio.currentTime||0,playing:!audio.paused,
+       mode:playMode,source:queueSource,queue:state.queue.map(compact),ctx:state.ctx.map(compact),
+       previous:previous&&{source:previous.source,list:previous.list.map(compact)}};
+     sessionStorage.setItem(resumeKey,JSON.stringify(data));checkpoint=data.time;
+   }catch{}
+ }
+ function resumeSession(){
+   window.addEventListener('pagehide',saveSession);
+   document.addEventListener('visibilitychange',()=>{if(document.hidden)saveSession()});
+   for(const e of ['pause','playing','seeked'])audio.addEventListener(e,saveSession);
+   audio.addEventListener('timeupdate',()=>{if(Date.now()-checkpoint>4000)saveSession()});
+   audio.addEventListener('ended',()=>{try{sessionStorage.removeItem(resumeKey)}catch{}});
+   try{
+     const x=JSON.parse(sessionStorage.getItem(resumeKey));
+     if(state.song||!x?.song?.songId||Date.now()-x.time>21600000||!Array.isArray(x.ctx)||!Array.isArray(x.queue))return;
+     if(!['order','one','shuffle','heart'].includes(x.mode)||x.mode==='heart'&&!Array.isArray(x.previous?.list))return;
+     previous=x.previous;playMode=x.mode;queueSource=x.source;state.queue=x.queue;state.ctx=x.ctx;
+     loadAndPlay(x.song,x);renderNpBar();syncIcon();
+   }catch{}
+ }
  function chooseHeart(){
    const panel=sheet('心动模式');panel.classList.add('dc-choices');
    for(const key of Object.keys(titles))btn(panel,titles[key],()=>{panel.close();beginHeart(key)});
@@ -91,9 +117,9 @@ const DC=(()=>{
      if(!list.length)return showToast('暂时没有可加入的歌曲');
      previous??={list:state.ctx,source:queueSource};
      state.ctx=list;queueSource=titles[key];prefetchedNext=null;playMode='heart';
-     npSig='';renderNpBar();renderQueue();syncIcon();showToast(queueSource+'模式');
+     npSig='';renderNpBar();renderQueue();syncIcon();saveSession();showToast(queueSource+'模式');
    }catch{if(ticket===revision)showToast('心动歌单加载失败，请稍后再试')}
  }
  function syncIcon(){const n=q('.dc-heart-mode');if(n){n.innerHTML=MODE_ICONS[playMode];n.style.color=playMode==='heart'?'#ff8396':''}}
- return {page,player,start,chooseHeart,leaveHeart,syncIcon,heartIcon,beginHeart,mixHeart}
+ return {page,player,start,resumeSession,saveSession,chooseHeart,leaveHeart,syncIcon,heartIcon,beginHeart,mixHeart}
 })()
