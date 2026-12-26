@@ -1,0 +1,34 @@
+#app{background:linear-gradient(#10294942,#0c243fb8),var(--pond,radial-gradient(ellipse at 80% 15%,#bfdada,transparent 45%),linear-gradient(155deg,#5786a7,#657ca0 50%,#426772));background-size:cover;background-position:center;color:white;max-width:none;font-family:system-ui,sans-serif}
+#app .topbar,#nav-ink,.np-eyebrow{display:none!important}
+#app #bottom-nav,#app #np-bar{background:#12283c66;border:0;backdrop-filter:blur(20px);color:white}
+#app #bottom-nav button,#np-bar :is(.np-name,.np-artist,button){color:white;opacity:.68;background:none;box-shadow:none}
+#app #bottom-nav button.active{opacity:1;font-weight:700}
+#np-bar .np-cover{border-radius:100%;border:5px solid #17191d;animation:dcSpin 23s linear infinite paused}
+#app.flowing .np-cover,#app.flowing .record{animation-play-state:running}
+#app #np-bar{margin:4px 12px;border-radius:36px;width:auto;padding:7px 12px;gap:7px}
+#tab-body{background:none;overflow:auto}
+.cloud{padding:20px 18px 36px;color:white;font-size:14px;overflow-wrap:anywhere}
+.cloud button,#lyrics-view button,.dc-sheet button{background:none;border:0;color:inherit;cursor:pointer;min-height:36px;font:inherit}
+.cloud header,.dc-row,.dc-actions{display:flex;align-items:center;gap:11px;justify-content:space-between}
+.cloud h2{font-size:23px;letter-spacing:.04em;margin:8px 0}.cloud h3{margin:22px 0 12px;color:inherit;font-size:16px}
+.cloud small,.dc-sheet small{display:block;opacity:.72;margin-top:4px;font-size:12px}
+.dc-strip{display:flex;gap:12px;overflow:auto;margin:20px -18px;padding:0 18px;scrollbar-width:none;scroll-snap-type:x mandatory}
+.dc-strip button{flex:none;width:38vw;height:45vw;max-width:210px;max-height:245px;background:#ffffff20 center/cover;border-radius:15px;display:flex;align-items:end;text-align:left;padding:14px;font-weight:600;scroll-snap-align:center;box-shadow:inset 0 -75px 64px -36px #09172acf}
+.dc-row{margin:12px 0;justify-content:start;cursor:pointer}.dc-row>div:last-child{flex:1;min-width:0}.dc-art{width:48px;height:48px;border-radius:9px;flex:none}.dc-row strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-face{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#657d98 center/cover;border:1.5px solid white;box-shadow:0 3px 12px #1426412f}.cloud .dc-face{width:74px;height:74px}
+.dc-post{padding:17px 0;border-bottom:1px solid #ffffff26;white-space:pre-wrap}.dc-post blockquote{padding:8px 12px;border-left:2px solid #ffffff55;margin:9px 0;background:#ffffff0a}
+.dc-sheet{background:#20364bf7;color:white;border:0;border-radius:22px 22px 0 0;position:fixed;inset:auto 0 0;margin:auto;width:100%;max-width:580px;max-height:78dvh;padding:17px;box-sizing:border-box;overflow:auto;font-size:14px;overflow-wrap:anywhere}.dc-sheet::backdrop{background:#06132866}.dc-sheet input{background:#ffffff15;border:0;color:white;font-size:16px;padding:12px;border-radius:14px;width:100%;box-sizing:border-box;margin:6px 0}.dc-sheet input::placeholder{color:#fff9}
+#app #lyrics-view:not(.hidden){position:fixed;inset:0;display:flex;flex-direction:column;align-items:stretch;background:#263951;color:white;padding:10px 20px max(12px,env(safe-area-inset-bottom));isolation:isolate;overflow:hidden;box-sizing:border-box;height:100dvh;gap:5px}
+#lyrics-view:before{content:'';position:absolute;inset:-40px;background:linear-gradient(#13233755,#08121bd4),var(--sleeve) center/cover;filter:blur(30px);z-index:-1;pointer-events:none}
+#lyrics-view .ly-header{padding:0;background:none;border:0;height:48px;display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;text-align:center;flex:none}
+#lyrics-view .ly-song-name,#lyrics-view .ly-song-artist{color:white;text-shadow:none;font:500 16px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lyrics-view .ly-song-artist{font-size:12px;opacity:.65}
+.dc-pair{text-align:center;position:relative;height:75px;flex:none;font-size:12px;font-variant-numeric:tabular-nums}.dc-pair .dc-face+.dc-face{margin-left:-5px}.dc-pair svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.dc-clock{margin-top:6px}
+.dc-stage{min-height:0;flex:1;display:grid;place-items:center;container-type:size;cursor:pointer}.dc-disc{width:min(88cqw,92cqh);aspect-ratio:1;border-radius:10px;box-shadow:0 16px 40px #0004;background:#7587a0;display:grid;place-items:center}.dc-disc .coverbx{width:100%;height:100%;border-radius:inherit}.dc-disc.record{border-radius:50%;background:repeating-radial-gradient(#1113 0 1px,#0004 1px 3px),conic-gradient(#0c0d11,#484951,#101116,#16171c,#50505a,#101115,#0c0d11);outline:9px solid #ffffff16;animation:dcSpin 26s linear infinite paused}.dc-disc.record .coverbx{width:66%;height:66%;box-shadow:0 0 0 4px #080a10}
+@keyframes dcSpin{to{transform:rotate(360deg)}}
+#lyrics-view:not(.words) .ly-lines,#lyrics-view.words .dc-stage{display:none}#lyrics-view .ly-lines{flex:1;min-height:0;mask-image:linear-gradient(transparent,#000 16%,#000 82%,transparent);background:none}#lyrics-view .ly-line{color:#ffffff75;font-size:16px}#lyrics-view .ly-line.active,#lyrics-view .ly-line.active *{color:white;font-weight:600}
+#lyrics-view .ly-head-tools{display:flex;justify-content:space-around;gap:0;flex:none}#lyrics-view .ly-mem-btn{border:none;background:none;box-shadow:none;color:#fffd}#lyrics-view .liked{color:#ff5265}#lyrics-view .ly-mem-btn svg{width:21px;height:21px}
+#lyrics-view .ly-deck{display:grid;grid-template-columns:repeat(5,1fr);background:none;border:0;align-items:center;justify-items:center;gap:7px;padding:0;flex:none;box-shadow:none;color:white}
+#lyrics-view .ly-seek{grid-area:1/1/2/6;width:100%}#lyrics-view .ly-time-combo{grid-area:2/1/3/6;display:flex;justify-content:space-between;width:100%;color:#fffa;margin:0}#lyrics-view .ly-time-combo i,#lyrics-view .ly-seek-thumb svg{display:none}#lyrics-view .ly-seek-fill{background:white}#lyrics-view .ly-seek-thumb{background:white;border-radius:100%;width:9px;height:9px}#lyrics-view .ly-deck button{color:white;box-shadow:none;background:none}#lyrics-view .ly-deck button svg{width:24px;height:24px}#lyrics-view #ly-play{border:1.5px solid white;border-radius:50%;width:52px;height:52px}
+@media(prefers-reduced-motion:reduce){.dc-disc.record,#np-bar .np-cover{animation:none}}
+
+#app .cloud .pls-tab,#tab-body>.pls-tab,#tab-body .discover-tab{background:#fffffff0;color:#25394b;border-radius:20px;margin:10px;padding:14px}#lyrics-view .ly-song-info{min-width:0;text-align:center}#lyrics-view .ly-deck{height:auto;min-height:104px}#lyrics-view .ly-header .ly-close{color:white}#app .dc-disc .coverbx img{width:100%;height:100%;object-fit:cover}#app .dc-disc .coverbx{overflow:hidden}#app .nav-item{min-width:0;flex:1}#lyrics-view .dc-stage{height:auto;padding:0}#app .dc-row .dc-art{overflow:hidden}#app .dc-art img{width:100%;height:100%;object-fit:cover}
