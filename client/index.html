@@ -2045,12 +2045,24 @@ function moveNavInk({ silent = false } = {}) {
 // ── Tab Rendering ──
 // ══════════════════════════════════════════
 
+let playlistOrigin='mine';
 function renderTab() {
   const body = document.getElementById('tab-body');
   if (!body) return;
   body.replaceChildren();const pane=document.createElement('div');body.append(pane);if(['river','mine','his'].includes(currentTab))return DC.page(pane,currentTab);
   if (currentTab === 'home') renderHome(pane);
-  else if (currentTab === 'playlists') renderPlaylists(body);
+  else if (currentTab === 'playlists') {
+    body.scrollTop=0;
+    if(!playlistDetail){
+      const back=document.createElement('button');
+      back.id='playlist-return';back.type='button';
+      back.textContent=playlistOrigin==='mine'?'‹ 返回音乐主页':playlistOrigin==='his'?'‹ 返回音乐动态':'‹ 返回首页';
+      back.style.cssText='color:white;background:transparent;border:0;padding:12px 16px;font:inherit;min-height:44px';
+      back.onclick=()=>{playlistDetail=null;currentTab=playlistOrigin;renderTab();updateNavActive()};
+      body.prepend(back);
+    }
+    renderPlaylists(pane);
+  }
   else if (currentTab === 'discover') renderDiscover(pane);
   else if (currentTab === 'his') renderHis(body);
 }
@@ -2933,7 +2945,7 @@ function renderNpBar() {
   if (!s) { bar.classList.add('hidden'); npSig = ''; return; }
   bar.classList.remove('hidden');
 
-  const sig = [s.songId, s.name, state.playing, state.queue.length,
+  const sig = [s.songId, s.name, state.playing, state.queue.length+state.ctx.length,
                likedIds.has(s.songId), playMode].join('~');
   if (sig === npSig) {
     const fill = bar.querySelector('.np-progress');
@@ -2941,6 +2953,7 @@ function renderNpBar() {
     return;
   }
   npSig = sig;
+  renderQueue();
 
   bar.innerHTML = `
     <div class="np-progress" style="width:${(state.progress * 100)}%"></div>
@@ -2951,7 +2964,7 @@ function renderNpBar() {
       <div class="np-artist">${esc(s.artist)}</div>
     </div>
     <button class="np-queue-btn" id="np-mode-btn" aria-label="播放模式" title="播放模式">${MODE_ICONS[playMode]}</button>
-    ${state.queue.length ? `<button class="np-queue-btn" id="np-queue-btn" aria-label="接下来播">▤ ${state.queue.length}</button>` : ''}
+    ${s ? `<button class="np-queue-btn" id="np-queue-btn" aria-label="播放队列">▤ ${1+state.queue.length+state.ctx.length}</button>` : ''}
     ${s.songId ? `<button class="np-like-btn like-btn${likedIds.has(s.songId) ? ' liked' : ''}" id="np-like-btn" data-like-now aria-label="收藏这首">${heartSvg(likedIds.has(s.songId))}</button>` : ''}
     <button class="np-btn" id="np-play-btn">
       ${state.playing
@@ -3302,11 +3315,7 @@ function renderLyricLines() {
     el.addEventListener('mouseup', lpEnd);
     el.addEventListener('mouseleave', lpEnd);
     el.addEventListener('contextmenu', e => e.preventDefault());   // 原生菜单全程谢客,长按只归分享
-    el.addEventListener('click', () => {
-      if (lpFired) { lpFired = false; return; }   // 长按抬手别顺手 seek
-      const time = parseFloat(el.dataset.time);
-      if (!isNaN(time)) audio.currentTime = time;
-    });
+
   });
 }
 
@@ -3656,7 +3665,15 @@ function closeQueue() {
 function renderQueue() {
   const qv = document.getElementById('queue-view');
   if (!qv || qv.classList.contains('hidden')) return;
-  const rows = state.queue.map((s, i) => `
+  const pending=upcoming();
+  const now=state.song;
+  const take=i=>{
+    if(!pending[i]||upcoming()[i]!==pending[i])return;
+    prefetchedNext=null;
+    return i<state.queue.length?state.queue.splice(i,1)[0]:state.ctx.splice(i-state.queue.length,1)[0];
+  };
+  const current=now?`<div class="qv-item" aria-current="true">${coverBox(now.cover,'qv-cover')}<div class="qv-info"><b>${esc(now.name||'')}</b><small>${esc(now.artist||'')}</small></div><strong style="color:#ff9faf;font-size:12px">正在播放</strong></div>`:'';
+  const rows = current+pending.map((s, i) => `
     <div class="qv-item" data-i="${i}">
       ${coverBox(s.cover, 'qv-cover')}
       <div class="qv-info"><b>${esc(s.name || '')}</b><small>${esc(s.artist || '')}</small></div>
@@ -3666,18 +3683,18 @@ function renderQueue() {
   qv.innerHTML = `
     <div class="sm-header">
       <button class="sm-close" id="qv-close">&times;</button>
-      <span class="sm-header-title">接下来播 · ${state.queue.length} 首</span>
+      <span class="sm-header-title">播放队列 · ${pending.length+(now?1:0)} 首</span>
     </div>
         <div class="sm-body">${rows || '<div class="sm-empty">队列空空</div>'}</div>`;
   document.getElementById('qv-close').addEventListener('click', closeQueue);
   qv.querySelectorAll('[data-now]').forEach(btn => btn.addEventListener('click', () => {
     const i = Number(btn.dataset.now);
-    const song = state.queue.splice(i, 1)[0];
-    if (song) loadAndPlay(song);
+    const song = take(i);
+    if (song) {if(state.song)state.history.push(state.song);loadAndPlay(song)}
     renderQueue(); renderNpBar();
   }));
   qv.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
-    state.queue.splice(Number(btn.dataset.del), 1);
+    take(Number(btn.dataset.del));
     renderQueue(); renderNpBar();
   }));
 }
@@ -3879,7 +3896,7 @@ window.addEventListener('message', (e) => {
 
 setupMediaSession();
 loadLikedIds();   // load the liked-song ledger at boot (local + NetEase account merged)
-</script><script src="/duet.js?v=8"></script><script>
+</script><script src="/duet.js?v=9"></script><script>
 init(); DC.start();
 </script>
 
