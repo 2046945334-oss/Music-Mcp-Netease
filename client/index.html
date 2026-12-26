@@ -1197,7 +1197,7 @@ button:active,
   .pls-row:hover .pls-row-del, .song-row:hover .song-rm { opacity: 0.75; }
 }
 </style>
-<link rel="stylesheet" href="/duet.css"></head>
+<link rel="stylesheet" href="/duet.css?v=8"></head>
 <body>
 <div id="app"></div>
 <div id="toast" class="toast"></div>
@@ -2081,7 +2081,7 @@ async function renderHis(container) {
       </div>`).join('');
   container.innerHTML = `<div class="pls-tab">
     <div class="pls-hd"><span class="pls-title">他在听</span></div>
-    <div class="section"><div class="section-hd">池屿自己听的歌 · 他记的，你只能看</div>
+    <div class="section"><div class="section-hd">听歌手记</div>
       ${hisHeard.length ? `<div class="recent-list">${rows}</div>` : '<div class="empty-line">他还没自己听过歌</div>'}
     </div></div>`;
   container.querySelectorAll('.his-row').forEach(row => {
@@ -2357,7 +2357,7 @@ async function renderPlaylists(container) {
         </div>
         <div class="pls-row-info">
           <div class="pls-row-name">${esc(pl.name)}</div>
-          <div class="pls-row-count">${pl.count || 0} songs</div>
+          <div class="pls-row-count">${pl.count || 0} 首</div>
         </div>
         ${(pl.id !== 'liked' && pl.id !== 'shenyu_liked') ? `<button class="pls-row-del" data-del="${i}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>` : ''}
       </div>`;
@@ -2381,7 +2381,7 @@ async function renderPlaylists(container) {
         <div class="pls-row-cover"${coverStyle}></div>
         <div class="pls-row-info">
           <div class="pls-row-name">${esc(pl.name)}</div>
-          <div class="pls-row-count">${pl.count || 0} songs · ${pl.mine ? '自建' : '收藏'}</div>
+          <div class="pls-row-count">${pl.count || 0} 首 · ${pl.mine ? '自建' : '收藏'}</div>
         </div>
       </div>`;
     });
@@ -2474,7 +2474,7 @@ async function renderPlaylistDetail(container) {
       <div class="pl-hero-info">
         <div class="pl-hero-eyebrow">PLAYLIST</div>
         <div class="pl-detail-title" id="pl-title">${esc(pl.name)}</div>
-        <div class="pl-hero-meta">${pl.netease ? `网易云 ☁ ${plDetailSongs.length}${(pl.count || 0) > plDetailSongs.length ? '/' + pl.count : ''} songs` : `♡ ${plDetailSongs.length} songs`}</div>
+        <div class="pl-hero-meta">${pl.netease ? `网易云 ☁ ${plDetailSongs.length}${(pl.count || 0) > plDetailSongs.length ? '/' + pl.count : ''} 首` : `♡ ${plDetailSongs.length} 首`}</div>
       </div>
       ${plDetailSongs.length > 0 ? `<button class="pl-play-fab" id="pl-play-all" aria-label="Play all"><svg viewBox="0 0 24 24" width="17" height="17"><polygon points="6,3 21,12 6,21" fill="currentColor"/></svg></button>` : ''}
     </div>`;
@@ -2631,12 +2631,12 @@ async function renderDiscover(container) {
 function buildDiscoverHTML() {
   let html = `<div class="discover-tab">
     <div class="discover-top">
-      <div class="discover-title">Discover</div>
+      <div class="discover-title">搜索</div>
       <div class="search-bar">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" opacity="0.4"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
-        <input class="search-input" id="search-input" placeholder="search songs or artists..." />
+        <input class="search-input" id="search-input" placeholder="搜索歌曲或歌手" />
         <button class="search-clear hidden" id="search-clear"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-        <button class="search-go" id="search-go">Go</button>
+        <button class="search-go" id="search-go">搜索</button>
       </div>
     </div>
     ${'' /* Roam pill retired (engine fallback kept in code). */}
@@ -3704,7 +3704,7 @@ function openAddToList(song) {
     body.innerHTML = pls.map((pl, i) => `
       <div class="qv-item" data-al="${i}">
         <div class="qv-cover">${pl.cover ? `<img src="${esc(pl.cover)}" alt="">` : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--muted)">♪</div>'}</div>
-        <div class="qv-info"><b>${esc(pl.name)}</b><small>${pl.count || 0} songs</small></div>
+        <div class="qv-info"><b>${esc(pl.name)}</b><small>${pl.count || 0} 首</small></div>
         <button class="qv-now" data-alpick="${i}">收进去</button>
       </div>`).join('');
     body.querySelectorAll('[data-alpick]').forEach(btn => btn.addEventListener('click', async () => {
@@ -3879,7 +3879,7 @@ window.addEventListener('message', (e) => {
 
 setupMediaSession();
 loadLikedIds();   // load the liked-song ledger at boot (local + NetEase account merged)
-</script><script src="/duet.js"></script><script>
+</script><script src="/duet.js?v=8"></script><script>
 init(); DC.start();
 </script>
 
