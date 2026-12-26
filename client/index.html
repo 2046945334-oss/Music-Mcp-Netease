@@ -1559,9 +1559,22 @@ function peekNext() {
   }
   return null;
 }
-async function loadAndPlay(song) {
+let pendingResume=null;
+async function loadAndPlay(song,resume=null) {
   if (!song || !song.songId) return;
   const my = ++loadSeq;
+  pendingResume=resume;
+  const startSource=()=>{
+    if(!resume){audio.play().catch(()=>{});return}
+    const ready=()=>{
+      if(my!==loadSeq)return;
+      if(resume.at>0)try{audio.currentTime=resume.at}catch{}
+      pendingResume=null;
+      if(resume.playing)audio.play().catch(()=>{});
+    };
+    if(audio.readyState>=1)ready();else audio.addEventListener('loadedmetadata',ready,{once:true});
+    if(audio.readyState===0)audio.load();
+  };
   if (state.song && String(state.song.songId) !== String(song.songId)) {
     scrobbleToNetease('ui');               // 换歌前给上一首记账
   }
@@ -1572,11 +1585,11 @@ async function loadAndPlay(song) {
   try { audio.pause(); if (audio.src) audio.currentTime = 0; } catch (_) {}
   // Listen counting: POST /music/recent/add on every play.
   // 但前端从来没喊过它,批注面板里的 0x played 就是这么来的。
-  if (song.songId) apiPost('/music/recent/add', { song }).catch(() => {});
+  if (!resume && song.songId) apiPost('/music/recent/add', { song }).catch(() => {});
   // Prefetched URL hit: switch source and play synchronously (no await) so background handoff works.
   const hit = urlCacheGet(song.songId);
   if (hit) {
-    audio.src = withToken(hit.url); audio.play().catch(() => {});
+    audio.src = withToken(hit.url); startSource();
     if (hit.direct && hit.cache_url) armDirectFallback(my, song, hit.cache_url);
     return;
   }
@@ -1591,7 +1604,7 @@ async function loadAndPlay(song) {
       // Same-origin audio requests reuse the host site's auth.
       // Uncached songs come back as a direct CDN link (direct); fall back to the cached copy if it fails.
       audio.src = withToken(d.url);
-      audio.play().catch(() => {});
+      startSource();
       if (d.direct && d.cache_url) armDirectFallback(my, song, d.cache_url);
     } else {
       showToast('这首没取到播放源');
@@ -2912,7 +2925,7 @@ function setPlayMode(m) {
   DC.leaveHeart();
   queueMicrotask(()=>{DC.syncIcon();renderQueue()});
 
-  playMode = m;
+  playMode = m; DC.saveSession();
   try { localStorage.setItem('music_play_mode', m); } catch {}
   renderNpBar();
   showToast({ order: '顺序播放', one: '单曲循环', shuffle: '随机播放' }[m]);
@@ -3847,7 +3860,7 @@ async function pollRemote() {
       const song = { name: raw.name || '', artist: raw.artist || '', album: raw.album || '',
                      cover: raw.cover || '', songId: raw.songId || raw.id };
       if (!song.songId) continue;
-      if (raw.mode === 'now' || !(state.song && (state.playing || state.queue.length))) {
+      if (raw.mode === 'now' || (!state.song || (audio.ended && !state.queue.length && !state.ctx.length))) {
         // diange --now 或播放器闲着:立刻开播
                 showToast(`点播的「${song.name}」来了,现在就放~`);
         if (raw.at > 0 && state.song && String(state.song.songId) === String(song.songId) && audio.src) {
@@ -3911,10 +3924,10 @@ window.addEventListener('message', (e) => {
 
 setupMediaSession();
 loadLikedIds();   // load the liked-song ledger at boot (local + NetEase account merged)
-</script><script src="/duet.js?v=12"></script><script>
+</script><script src="/duet.js?v=13"></script><script>
 MODE_ICONS.heart=DC.heartIcon;
 
-init(); DC.start();
+init(); DC.start(); DC.resumeSession();
 </script>
 
 <!-- ══ Tiny stickers floating up from the play capsule (decorative) ══
