@@ -71,3 +71,20 @@ body #app{box-sizing:border-box;height:100dvh;padding-top:var(--duet-top);paddin
 #app #queue-view .qd-song{flex:1;justify-content:flex-start;gap:6px;min-width:0;color:#eee;font-size:16px;opacity:1}#app #queue-view [aria-current] .qd-song{color:#80e6fa}
 .qd-song span,.qd-song small,.qd-from{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qd-song small{color:#99999f;font-size:12px;max-width:45%;flex-shrink:2}.qd-song svg{flex:none}.qd-grip{touch-action:none}.qd-row.moving{opacity:.55}.qd-row.target{box-shadow:inset 0 -2px #80e6fa}.qd-row input{accent-color:#80e6fa;width:18px;height:18px}
 .qd-panel footer{gap:7px;padding:7px 12px calc(14px + var(--duet-bottom))}#app #queue-view footer button{flex:1;background:#2c2c2f;border-radius:10px;font-size:clamp(11px,3.3vw,14px);gap:5px;white-space:nowrap}.qd-panel footer svg{width:18px}
+
+#app .cloud .dc-links,dialog.dc-sheet .dc-pics{display:flex;gap:12px;align-items:center}
+#app .cloud .dc-links{flex-wrap:wrap;margin:10px 0 16px}
+#app .cloud .dc-links button,dialog.dc-sheet:is(.dc-editor,.dc-choices)>button,dialog.dc-sheet .dc-pics button{display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:46px;padding:0 14px;border:1px solid #ffffff26;background:#ffffff12;color:white;border-radius:14px;font-size:14px;line-height:1.3;white-space:nowrap}
+#app .cloud .dc-links button{min-height:44px;border-radius:24px;background:#112b4355;backdrop-filter:blur(12px);font-size:13px}
+#app .cloud .dc-links .dc-face{width:23px;height:23px;flex:0 0 23px;border-radius:50%;margin:0;overflow:hidden;background-size:cover}
+dialog.dc-sheet:is(.dc-choices,.dc-editor)[open]{display:flex;flex-direction:column;gap:10px;box-sizing:border-box;max-height:calc(100dvh - var(--duet-top) - 14px);overflow:auto;background:#192e44fa;padding:15px 18px calc(18px + var(--duet-bottom))}
+dialog.dc-sheet:is(.dc-choices,.dc-editor)>*{flex-shrink:0;margin:0;width:100%;box-sizing:border-box}
+dialog.dc-sheet:is(.dc-choices,.dc-editor) header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+dialog.dc-sheet:is(.dc-choices,.dc-editor) header button{min-height:44px;min-width:44px}
+dialog.dc-sheet.dc-choices>button{justify-content:space-between;min-height:50px}
+dialog.dc-sheet.dc-choices>button:after{content:'›';color:#cedee9;font-size:21px}
+dialog.dc-sheet.dc-choices>button:last-child{background:transparent;justify-content:center;color:#c8daea}
+dialog.dc-sheet.dc-choices>button:last-child:after{display:none}
+dialog.dc-sheet .dc-pics button{flex:1 1 0}
+dialog.dc-sheet.dc-editor>button:last-child{background:#d1edff;color:#11324b;font-weight:650;margin-top:4px}
+dialog.dc-sheet:is(.dc-editor,.dc-choices) button:active,#app .dc-links button:active{opacity:.68}
