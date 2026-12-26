@@ -35,7 +35,7 @@ const DC=(()=>{
    if(e.detail&&(!down||performance.now()-down.t>=500))return;
    down=null;words=false;change();
  },true);
- stage.onclick=()=>{words=true;change()};pair.onclick=()=>{words=!words;change()};q('.ly-song-info',head).onclick=pair.onclick;lv.classList.toggle('words',words);let mode=btn(deck,'',()=>{q('#np-mode-btn')?.click();mode.innerHTML=MODE_ICONS[playMode]});mode.innerHTML=MODE_ICONS[playMode];deck.prepend(mode);btn(deck,'队列',openQueue);let y;lv.ontouchstart=e=>y=e.target.closest('.dc-stage,.ly-header,.dc-pair')?e.touches[0].clientY:null;lv.ontouchend=e=>{if(y!=null&&e.changedTouches[0].clientY-y>80)closeLyrics()}}
+ stage.onclick=()=>{words=true;change()};pair.onclick=()=>{words=!words;change()};q('.ly-song-info',head).onclick=pair.onclick;lv.classList.toggle('words',words);let mode=btn(deck,'',()=>{q('#np-mode-btn')?.click();mode.innerHTML=MODE_ICONS[playMode]});mode.innerHTML=MODE_ICONS[playMode];mode.classList.add('dc-heart-mode');deck.prepend(mode);syncIcon();btn(deck,'队列',openQueue);let y;lv.ontouchstart=e=>y=e.target.closest('.dc-stage,.ly-header,.dc-pair')?e.touches[0].clientY:null;lv.ontouchend=e=>{if(y!=null&&e.changedTouches[0].clientY-y>80)closeLyrics()}}
  function start(){
  window.addEventListener('message',e=>{
    if(parent===window||e.source!==parent||e.origin!==PARENT_ORIGIN||e.data?.type!=='music:edges')return
@@ -43,5 +43,53 @@ const DC=(()=>{
    parent.postMessage({type:'music:edges-ready'},PARENT_ORIGIN)
  })
  updateNavActive();onAudioChange(()=>app.classList.toggle('flowing',!!state.playing));audio.addEventListener('playing',()=>{if(state.song)rpc('listen',meta(state.song))});setInterval(()=>{if(!document.hidden&&q('.dc-clock'))clock()},15000);window.addEventListener('focus',clock)}
- return {page,player,start}
+
+ const heartIcon='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21 3 12C-2 5 7 0 12 6c5-6 14-1 9 6Z"/></svg>';
+ const titles={me:'我的心动',him:'他的心动',both:'双人心动'};
+ let previous=null,revision=0;
+ function chooseHeart(){
+   const panel=sheet('心动模式');
+   for(const key of Object.keys(titles))btn(panel,titles[key],()=>{panel.close();beginHeart(key)});
+   btn(panel,'顺序播放',()=>{panel.close();setPlayMode('order')});
+ }
+ function leaveHeart(){
+   revision++;
+   if(previous){state.ctx=previous.list;queueSource=previous.source;previous=null;prefetchedNext=null}
+ }
+ function mixHeart(key,mine,his,pool){
+   const id=x=>String(x.songId??x.id??'');
+   const artists=x=>String(x.artist||'').toLowerCase().split(/[,、&/，]/).map(x=>x.trim()).filter(Boolean);
+   const prefs=list=>new Set(list.flatMap(artists));
+   const left=prefs(mine),right=prefs(his);
+   const score=x=>artists(x).reduce((v,k)=>v+Number(key!=='him'&&left.has(k))+Number(key!=='me'&&right.has(k)),0);
+   const shuffle=list=>{const a=list.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+   const seen=new Set([state.song,...state.queue].filter(Boolean).map(id));
+   const fresh=x=>{const k=id(x);if(!k||seen.has(k))return false;seen.add(k);return true};
+   const a=shuffle(mine),b=shuffle(his);
+   const seeds=(key==='me'?a:key==='him'?b:Array.from({length:Math.max(a.length,b.length)},(_,i)=>[a[i],b[i]]).flat().filter(Boolean)).filter(fresh);
+   for(const s of [...mine,...his,...state.history.slice(-30)])seen.add(id(s));
+   const candidates=shuffle(pool).filter(fresh).sort((a,b)=>score(b)-score(a));
+   const out=[];
+   for(let i=0;i<Math.max(seeds.length,candidates.length);i++){
+     if(seeds[i])out.push({...seeds[i],songId:id(seeds[i]),heartPick:false});
+     if(candidates[i])out.push({...candidates[i],songId:id(candidates[i]),heartPick:true});
+   }
+   return out;
+ }
+ async function beginHeart(key){
+   const ticket=++revision;
+   try{
+     const [likes,daily,recent,heard]=await Promise.all(['playlist','netease/daily','recent','heard'].map(path=>get(path).catch(()=>({})) ).concat([rpc()]));
+     if(ticket!==revision)return;
+     const mine=likes.songs||[],his=(d.him.library||[]).filter(x=>x.list==='喜欢');
+     if((key!=='him'&&!mine.length)||(key!=='me'&&!his.length))return showToast('先在对应主页收藏喜欢的歌');
+     const list=mixHeart(key,mine,his,[...(daily.songs||[]),...(recent.songs||[]),...(heard.items||heard.songs||[])]);
+     if(!list.length)return showToast('暂时没有可加入的歌曲');
+     previous??={list:state.ctx,source:queueSource};
+     state.ctx=list;queueSource=titles[key];prefetchedNext=null;playMode='heart';
+     npSig='';renderNpBar();renderQueue();syncIcon();showToast(queueSource+'模式');
+   }catch{if(ticket===revision)showToast('心动歌单加载失败，请稍后再试')}
+ }
+ function syncIcon(){const n=q('.dc-heart-mode');if(n){n.innerHTML=MODE_ICONS[playMode];n.style.color=playMode==='heart'?'#ff8396':''}}
+ return {page,player,start,chooseHeart,leaveHeart,syncIcon,heartIcon,beginHeart,mixHeart}
 })()
